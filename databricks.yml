@@ -1,0 +1,71 @@
+
+bundle:
+  name: rearc_quest
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for the bronze, silver and gold schemas.
+    default: sdp_dev_catalog
+  contact:
+    description: Your name and email, sent to BLS in the User-Agent header (BLS access policy). Required.
+    default: ""
+
+targets:
+  dev:
+    mode: development 
+
+resources:
+  pipelines:
+    Rearc_quest_SDP:
+      name: Rearc_quest_SDP
+      catalog: ${var.catalog}
+      schema: bronze
+      serverless: true
+      configuration:
+        catalog: ${var.catalog}          # used by every pipeline file (${catalog} in SQL)
+      libraries:
+        - glob:
+            include: transformations/**  # bronze.py, silver.py, gold_questions.sql, gold_pyspark.py
+
+  jobs:
+    Quest_lakeflow:
+      name: Quest_lakeflow
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
+
+      # Job parameters reach every notebook task as widget values.
+      parameters:        - name: catalog
+          default: ${var.catalog}
+        - name: contact
+          default: ${var.contact}
+        - name: force_pipeline
+          default: "false"
+
+      tasks:
+        - task_key: Quest_lake_flow_catalog
+          notebook_task:
+            notebook_path: ./catalog_setup.py
+
+        - task_key: ingest_raw
+          depends_on:
+            - task_key: Quest_lake_flow_catalog
+          notebook_task:
+            notebook_path: ./ingest_raw.py
+
+        - task_key: Check_changes
+          depends_on:
+            - task_key: ingest_raw
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.ingest_raw.values.files_changed}}"
+            right: "true"
+
+        - task_key: FINAL_SDP
+          depends_on:
+            - task_key: Check_changes
+              outcome: "true"
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.Rearc_quest_SDP.id}
+            full_refresh: false
