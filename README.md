@@ -1,4 +1,4 @@
-# BLS Productivity , US Population pipeline
+# Rearc quest challenge
 
 Databricks project built with a **Spark Declarative Pipeline** (Bronze → Silver → Gold) and a **Lakeflow job**,
 packaged as a **Declarative Automation Bundle** (formerly Databricks Asset Bundle) so it can be deployed into any
