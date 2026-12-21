@@ -89,3 +89,5 @@ databricks bundle destroy -t dev   # removes the job and pipeline (and the pipel
 The catalog, schemas and Volume are created by the setup task, not the bundle; drop them manually if needed.
 
 **USED AI** here to draft this readme documents , and to optmize the code and make it more robust.
+
+For detail execution flow and output of the pipeline you can download the ** "document Rearc_quest_challenge.docx" **
